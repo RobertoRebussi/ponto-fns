@@ -188,15 +188,29 @@ function edRender(){
  +(w.length?`<div class="wr">⚠️ Regras quebradas na escala:<br>• ${w.join('<br>• ')}</div>`:'<div class="ok2">✅ Nenhuma regra quebrada.</div>')
  +`<button class="btn" onclick="edPublica()">${PEND?'Salvar e publicar para todos':'Publicar (sem mudanças)'}</button>`;
 }
+const ICS_EV=[['A','07:20','07:30','Estar no serviço às 07:30','Entrada às 07:30. Estar no serviço.'],['B','11:30','11:40','Hora do almoço','Almoço das 11:30 às 13:00.'],['C','12:50','13:00','Voltar ao serviço às 13:00','Volta do almoço às 13:00 em ponto.'],['D','17:24','17:34','Fim do expediente','Saída às 17:24.']];
+function icsDe(pos){
+ const pad=n=>String(n).padStart(2,'0'),utc=(dia,hm)=>{const d=new Date(dia+'T'+hm+':00Z');d.setUTCHours(d.getUTCHours()+3);return d.getUTCFullYear()+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+'T'+pad(d.getUTCHours())+pad(d.getUTCMinutes())+'00Z'};
+ const esc=t=>t.replace(/\\/g,'\\\\').replace(/;/g,'\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
+ const now=new Date(),st=now.toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',seq=Math.floor((now-new Date('2026-12-01T00:00:00Z'))/60000);
+ const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Escala FNS//PT-BR','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Escala de trabalho','X-WR-TIMEZONE:America/Fortaleza','REFRESH-INTERVAL;VALUE=DURATION:PT1H','X-PUBLISHED-TTL:PT1H'];
+ Object.keys(ESC).sort().forEach(dia=>{const v=ESC[dia][pos];if(v==='F')return;ICS_EV.forEach(([k,i,f,t,d])=>{if(v==='H'&&(k==='C'||k==='D'))return;
+  L.push('BEGIN:VEVENT','UID:fns-'+pos+'-'+dia+'-'+k+'@ponto-fns','DTSTAMP:'+st,'SEQUENCE:'+seq,'DTSTART:'+utc(dia,i),'DTEND:'+utc(dia,f),'SUMMARY:'+esc(t),'DESCRIPTION:'+esc(d),'TRANSP:TRANSPARENT','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+esc(t),'TRIGGER:PT0S','END:VALARM','END:VEVENT')})});
+ L.push('END:VCALENDAR');return L.join('\r\n')+'\r\n';
+}
 async function edPublica(){
  if(!navigator.onLine)return alert('Sem internet. Tente de novo com sinal.');
  const w=edRegras();if(w.length&&!confirm('Há regras quebradas:\n\n'+w.join('\n')+'\n\nPublicar mesmo assim?'))return;
- const b64=s=>btoa(unescape(encodeURIComponent(s))),u='https://api.github.com/repos/RobertoRebussi/ponto-fns/contents/escala.json',H={Authorization:'Bearer '+D.cfg.gh,Accept:'application/vnd.github+json'};
+ const b64=s=>btoa(unescape(encodeURIComponent(s))),api='https://api.github.com/repos/RobertoRebussi/ponto-fns/contents/',u=api+'escala.json',H={Authorization:'Bearer '+D.cfg.gh,Accept:'application/vnd.github+json'};
  try{
   const g=await fetch(u+'?t='+Date.now(),{headers:H});if(!g.ok)throw new Error('ler '+g.status);const sha=(await g.json()).sha;
   const ag=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16).replace('T',' ');
   const p=await fetch(u,{method:'PUT',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({message:'Escala atualizada',content:b64(JSON.stringify({atualizado:ag,aviso:AV,dias:ESC},null,1)),sha})});
   if(!p.ok)throw new Error('salvar '+p.status);
+  const ls=await fetch(api+'cal?t='+Date.now(),{headers:H});
+  if(ls.ok){for(const it of await ls.json()){const m=it.name.match(/^p(\d)-[a-f0-9]{12}\.ics$/);if(!m)continue;
+   const r=await fetch(api+'cal/'+it.name,{method:'PUT',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({message:'Calendario atualizado',content:b64(icsDe(+m[1])),sha:it.sha})});
+   if(!r.ok)throw new Error('calendario '+r.status)}}
   PEND=false;alert('Publicado! Os celulares mostram a nova escala em cerca de 1 minuto.');escala()
  }catch(e){alert('Falha ao publicar: '+e.message+'\n(401 = token errado ou vencido; 404 = token sem acesso ao repositório)')}
 }
