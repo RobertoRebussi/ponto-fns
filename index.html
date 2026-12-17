@@ -26,6 +26,19 @@ td:first-child,th:first-child{text-align:left}
 .ex{color:#1a7f2e;font-weight:700}.neg{color:#b3261e}
 .del{background:none;border:0;color:#b3261e;font-size:16px}
 .tot{font-weight:700;background:#eef4ee}
+.chip{display:inline-block;padding:3px 7px;border-radius:10px;font-size:12px;font-weight:700;color:#fff;margin:1px 2px}
+.cT{background:#1f5fd0}.cF{background:#d4111b}.cH{background:#e8a400}
+.mh{display:flex;gap:6px;margin:8px 0}.mh button{flex:1;padding:9px;border:0;border-radius:20px;background:#e4e8e4;font-weight:700;font-size:14px}.mh button.on{background:#0f2350;color:#fff}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.dw{background:#0f2350;color:#fff;text-align:center;font-size:12px;font-weight:700;padding:5px 0;border-radius:6px}.dw.dm{background:#a40000}
+.dc{background:#fff;border:1px solid #d3d8e2;border-radius:9px;padding:3px 3px 4px;min-height:74px;cursor:pointer}.dc.v{background:transparent;border:0;cursor:default}.dc.fe{border:2px solid #e8a400;background:#fff9e6}.dc.hj{box-shadow:0 0 0 2px #2f5d34}.dc.sel{outline:3px solid #0f2350}
+.dc .n{font-weight:800;font-size:14px}.dc .n.dm{color:#c20000}.dc .a{font-size:9px;color:#8a93a6}
+.br{height:13px;border-radius:7px;margin-top:2px;color:#fff;font-size:9px;line-height:13px;padding-left:3px;letter-spacing:-.2px;font-weight:700;overflow:hidden;white-space:nowrap}
+.br.T{background:#1f5fd0}.br.F{background:#d4111b}.br.H{background:#e8a400}
+.lg{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;margin:8px 0}.lg i{display:inline-block;width:22px;height:9px;border-radius:5px;margin-right:4px}
+.det{border:2px solid #0f2350;border-radius:12px;padding:10px;margin-top:8px;background:#f7f9fd}.det h4{margin:0 0 6px;font-size:16px;color:#0f2350}
+.pr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #dfe4ee}.pr:first-of-type{border-top:0}
+.pr b{font-size:15px}.pr .h{font-size:13px;text-align:right}.tg{display:inline-block;padding:2px 9px;border-radius:10px;color:#fff;font-weight:700;font-size:12px}
+.tg.T{background:#1f5fd0}.tg.F{background:#d4111b}.tg.H{background:#e8a400}.fer{font-size:11px;color:#a86b00;font-weight:700}
 </style>
 </head>
 <body>
@@ -33,6 +46,7 @@ td:first-child,th:first-child{text-align:left}
 <main>
 <div class="tabs">
  <button id="t1" class="on" onclick="aba(1)">Lançar</button>
+ <button id="t4" onclick="aba(4)">Escala</button>
  <button id="t2" onclick="aba(2)">Mês</button>
  <button id="t3" onclick="aba(3)">Ajustes</button>
 </div>
@@ -63,6 +77,20 @@ td:first-child,th:first-child{text-align:left}
   <table id="tab"></table>
   <button class="btn" onclick="copiar()">Copiar resumo (WhatsApp)</button>
   <button class="btn s" onclick="csv()">Baixar Excel (CSV)</button>
+ </div>
+</section>
+
+<section id="a4" hidden>
+ <div class="card">
+  <b style="font-size:17px">Escala de trabalho</b>
+  <div style="font-size:12px;color:#666">18/12/2026 a 31/01/2027 · jornada 07:30–11:30 e 13:00–17:24 (8h24)</div>
+  <div class="mh"><button id="m12" onclick="escMes('2026-12')">Dezembro</button><button id="m01" onclick="escMes('2027-01')">Janeiro</button></div>
+  <label>Mostrar</label><select id="pessoaE" onchange="escala()"></select>
+  <div id="cal" class="cal" style="margin-top:8px"></div>
+  <div class="lg"><span><i style="background:#1f5fd0"></i>trabalha</span><span><i style="background:#d4111b"></i>folga</span><span><i style="background:#e8a400"></i>até meio-dia</span></div>
+  <div id="det" class="det"></div>
+  <div class="row"><div><button class="btn" onclick="copiaEsc(1)">Copiar o dia</button></div><div><button class="btn" onclick="copiaEsc(7)">Copiar 7 dias</button></div></div>
+  <p style="font-size:12px;color:#666">Escala sujeita a ajuste com aviso prévio. Os nomes vêm de Ajustes.</p>
  </div>
 </section>
 
@@ -99,9 +127,37 @@ const fmt=m=>{const s=m<0?'-':'';m=Math.abs(Math.round(m));return s+Math.floor(m
 const br=d=>d.split('-').reverse().join('/');
 const min=t=>{const [h,m]=t.split(':').map(Number);return h*60+m};
 function trab(r){if(r.tipo!=='T')return 0;let m=min(r.sai)-min(r.ent);if(m<0)m+=1440;return Math.max(0,m-(r.int||0))}
-function aba(n){[1,2,3].forEach(i=>{$('a'+i).hidden=i!==n;$('t'+i).classList.toggle('on',i===n)});if(n==2)resumo();if(n==3)ajustes()}
+function aba(n){[1,2,3,4].forEach(i=>{$('a'+i).hidden=i!==n;$('t'+i).classList.toggle('on',i===n)});if(n==2)resumo();if(n==3)ajustes();if(n==4)escala()}
 function tipoMuda(){$('hrs').hidden=$('tipo').value!=='T'}
-function pops(){['pessoa','pessoaM'].forEach(id=>{const v=$(id).value||0;$(id).innerHTML=D.nomes.map((n,i)=>`<option value="${i}">${n}</option>`).join('');$(id).value=v})}
+function pops(){const e=$('pessoaE'),ev=e.value||'a';e.innerHTML='<option value="a">Todos</option>'+D.nomes.map((n,i)=>`<option value="${i}">${n}</option>`).join('');e.value=ev;['pessoa','pessoaM'].forEach(id=>{const v=$(id).value||0;$(id).innerHTML=D.nomes.map((n,i)=>`<option value="${i}">${n}</option>`).join('');$(id).value=v})}
+const ESC={"2026-12-18":"TTT","2026-12-19":"HFT","2026-12-20":"FTF","2026-12-21":"TTT","2026-12-22":"TTT","2026-12-23":"TTT","2026-12-24":"TFF","2026-12-25":"TFF","2026-12-26":"HTT","2026-12-27":"FFT","2026-12-28":"TTT","2026-12-29":"TFT","2026-12-30":"TTF","2026-12-31":"HTT","2027-01-01":"FTF","2027-01-02":"HFT","2027-01-03":"FTF","2027-01-04":"TTT","2027-01-05":"TTT","2027-01-06":"TTT","2027-01-07":"TFT","2027-01-08":"TTF","2027-01-09":"HFT","2027-01-10":"FTF","2027-01-11":"TTT","2027-01-12":"TTT","2027-01-13":"TTT","2027-01-14":"TFT","2027-01-15":"TTF","2027-01-16":"HFT","2027-01-17":"FTF","2027-01-18":"TTT","2027-01-19":"TTT","2027-01-20":"TTF","2027-01-21":"TFT","2027-01-22":"TTF","2027-01-23":"HTT","2027-01-24":"FFT","2027-01-25":"TTF","2027-01-26":"TTT","2027-01-27":"TTT","2027-01-28":"TFT","2027-01-29":"TTF","2027-01-30":"HFT","2027-01-31":"FTF"};
+const FER={'2026-12-25':'Natal','2027-01-01':'Ano Novo'},DS=['dom','seg','ter','qua','qui','sex','sáb'],MN={'2026-12':'Dezembro de 2026','2027-01':'Janeiro de 2027'};
+const HOR={T:'07:30–11:30 e 13:00–17:24',H:'07:30–11:30 (meio período)',F:'FOLGA'},TG={T:'Trabalha',H:'Até meio-dia',F:'Folga'};
+let EM='',ES='';
+const dow=k=>new Date(k+'T12:00:00').getDay();
+function escMes(m){EM=m;escala()}
+function escSel(k){ES=k;escala()}
+function escala(){
+ const h=hoje(),ks=Object.keys(ESC);
+ if(!EM)EM=(ES||h).slice(0,7) in MN?(ES||h).slice(0,7):'2026-12';
+ if(!ES)ES=ESC[h]?h:(h<ks[0]?ks[0]:ks[ks.length-1]);
+ $('m12').classList.toggle('on',EM==='2026-12');$('m01').classList.toggle('on',EM==='2027-01');
+ const sel=$('pessoaE').value||'a',[y,m]=EM.split('-').map(Number),first=new Date(y,m-1,1).getDay(),nd=new Date(y,m,0).getDate();
+ let g=['D','S','T','Q','Q','S','S'].map((x,i)=>`<div class="dw${i?'':' dm'}">${x}</div>`).join('');
+ for(let i=0;i<first;i++)g+='<div class="dc v"></div>';
+ for(let d=1;d<=nd;d++){const k=EM+'-'+String(d).padStart(2,'0'),v=ESC[k],w=(first+d-1)%7;
+  if(!v){g+='<div class="dc v"></div>';continue}
+  const bars=(sel==='a'?[0,1,2]:[+sel]).map(i=>`<div class="br ${v[i]}">${D.nomes[i].slice(0,9)}</div>`).join('');
+  g+=`<div class="dc${FER[k]?' fe':''}${k===h?' hj':''}${k===ES?' sel':''}" onclick="escSel('${k}')"><div class="n${w?'':' dm'}">${d}</div>${FER[k]?'<div class="fer">'+FER[k]+'</div>':''}${bars}</div>`}
+ $('cal').innerHTML=g;
+ const v=ESC[ES];
+ $('det').innerHTML=v?`<h4>${DS[dow(ES)]}, ${br(ES)}${FER[ES]?' · '+FER[ES]:''}</h4>`+(sel==='a'?[0,1,2]:[+sel]).map(i=>`<div class="pr"><b>${D.nomes[i]}</b><div class="h"><span class="tg ${v[i]}">${TG[v[i]]}</span>${v[i]!=='F'?'<div>'+HOR[v[i]]+'</div>':''}</div></div>`).join(''):'Toque em um dia do calendário.';
+}
+function copiaEsc(n){
+ const ks=Object.keys(ESC);let i=ks.indexOf(ES);if(i<0)return alert('Toque em um dia da escala primeiro');
+ let t='';ks.slice(i,i+n).forEach(k=>{const v=ESC[k];t+=`*${DS[dow(k)]} ${br(k).slice(0,5)}${FER[k]?' ('+FER[k]+')':''}*\n`+[0,1,2].map(j=>`${D.nomes[j]}: ${HOR[v[j]]}`).join('\n')+'\n\n'});
+ t=t.trim();navigator.clipboard.writeText(t).then(()=>alert('Copiado!\n\n'+t));
+}
 function salvar(){
  const r={u:Date.now(),d:false,p:+$('pessoa').value,data:$('data').value,tipo:$('tipo').value,ent:$('ent').value,sai:$('sai').value,int:+$('int').value||0,obs:$('obs').value};
  if(!r.data)return alert('Informe a data');
