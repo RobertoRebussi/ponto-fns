@@ -23,10 +23,13 @@ label{display:block;font-size:13px;color:#555;margin:0 0 3px}select{width:100%;p
 .det{border:2px solid #0f2350;border-radius:12px;padding:10px;margin-top:8px;background:#f7f9fd}.det h4{margin:0 0 6px;font-size:16px;color:#0f2350}
 .pr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #dfe4ee}.pr:first-of-type{border-top:0}.pr b{font-size:15px}.pr .h{font-size:13px;text-align:right}
 .tg{display:inline-block;padding:2px 9px;border-radius:10px;color:#fff;font-weight:700;font-size:12px}
+.ban{background:#ffe600;color:#0f2350;font-weight:800;padding:12px;border-radius:14px;text-align:center;margin-bottom:12px;font-size:16px;line-height:1.35;box-shadow:0 1px 4px #0002}.ban small{display:block;font-weight:600;font-size:12px;margin-top:3px}
+.alm table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}.alm td{padding:8px 4px;border-bottom:1px solid #e3e7ef}.alm td:first-child{font-weight:800;font-size:18px;color:#0f2350;white-space:nowrap}.alm ol{margin:6px 0 0 18px;padding:0;font-size:13px;line-height:1.5}.alm summary{font-weight:700;cursor:pointer;font-size:15px}
 .rod{font-size:12px;color:#667;text-align:center;margin:6px 0 20px}
 </style></head><body>
 <header><b>Escala de trabalho</b><div>Fazenda Nossa Senhora · entrada 07:30 · almoço 11:30–13:00 · saída 17:24</div></header>
 <main>
+<div class="ban">ESTAR NO SERVIÇO ÀS 07:30<br>VOLTAR DO ALMOÇO ÀS 13:00 EM PONTO<small>Saia com antecedência: às 07:30 você já deve estar trabalhando</small></div>
 <div id="aviso" class="aviso" hidden></div>
 <div class="card" id="euCard"><label for="eu">Quem é você?</label><select id="eu" onchange="trocaEu()"></select></div>
 <div class="hj" id="hj" style="margin-bottom:12px"></div>
@@ -37,6 +40,17 @@ label{display:block;font-size:13px;color:#555;margin:0 0 3px}select{width:100%;p
  <div class="lg"><span><i style="background:#1f5fd0"></i>trabalha</span><span><i style="background:#d4111b"></i>folga</span><span><i style="background:#e8a400"></i>até meio-dia</span></div>
  <div id="det" class="det"></div>
 </div>
+<details class="card alm"><summary>⏰ Alarmes no celular (fazer uma vez)</summary>
+<table>
+<tr><td>07:20</td><td>Estar no serviço às 07:30<br><small>10 min antes</small></td></tr>
+<tr><td>11:30</td><td>Hora do almoço</td></tr>
+<tr><td>12:50</td><td>Voltar ao serviço às 13:00<br><small>10 min antes</small></td></tr>
+<tr><td>17:24</td><td>Fim do expediente</td></tr>
+</table>
+<b style="font-size:13px">Como criar no Android</b>
+<ol><li>Abra o app <b>Relógio</b> do celular, aba <b>Alarme</b>.</li><li>Toque em <b>+</b> e escolha a hora.</li><li>Marque os dias: <b>seg, ter, qua, qui, sex, sáb</b>.</li><li>Escreva o nome (rótulo) como na tabela e toque em <b>Salvar</b>.</li><li>Repita para os 4 horários.</li></ol>
+<p style="font-size:12px;color:#667;margin:8px 0 0">O alarme do relógio toca mesmo com a tela bloqueada e sem sinal. Ele também toca nos dias de folga: desligue o alarme naquele dia ou veja o calendário acima.</p>
+</details>
 <div class="rod" id="rod"></div>
 </main>
 <script>
