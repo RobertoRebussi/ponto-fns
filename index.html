@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2f5d34">
+<link rel="manifest" href="manifest.json">
+<title>Ponto Fazenda Nossa Senhora</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#f3f1ea;color:#222}
+header{background:#2f5d34;color:#fff;padding:12px 16px;font-weight:700}
+main{max-width:720px;margin:auto;padding:12px}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button{flex:1;padding:10px;border:0;border-radius:8px;background:#ddd;font-size:15px}
+.tabs button.on{background:#2f5d34;color:#fff}
+.card{background:#fff;border-radius:10px;padding:12px;margin-bottom:12px;box-shadow:0 1px 3px #0002}
+label{display:block;font-size:13px;color:#555;margin:8px 0 2px}
+input,select{width:100%;padding:10px;font-size:16px;border:1px solid #bbb;border-radius:8px}
+.row{display:flex;gap:8px}.row>div{flex:1}
+.btn{width:100%;padding:12px;margin-top:12px;border:0;border-radius:8px;background:#2f5d34;color:#fff;font-size:16px;font-weight:700}
+.btn.s{background:#777;margin-top:6px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:6px 4px;border-bottom:1px solid #eee;text-align:center}
+td:first-child,th:first-child{text-align:left}
+.ex{color:#1a7f2e;font-weight:700}.neg{color:#b3261e}
+.del{background:none;border:0;color:#b3261e;font-size:16px}
+.tot{font-weight:700;background:#eef4ee}
+</style>
+</head>
+<body>
+<header>🐂 Ponto — Fazenda Nossa Senhora <span id="st" style="float:right;font-weight:400;font-size:13px"></span></header>
+<main>
+<div class="tabs">
+ <button id="t1" class="on" onclick="aba(1)">Lançar</button>
+ <button id="t2" onclick="aba(2)">Mês</button>
+ <button id="t3" onclick="aba(3)">Ajustes</button>
+</div>
+
+<section id="a1">
+ <div class="card">
+  <label>Pessoa</label><select id="pessoa"></select>
+  <label>Data</label><input type="date" id="data">
+  <label>Situação</label>
+  <select id="tipo" onchange="tipoMuda()">
+   <option value="T">Trabalhou</option><option value="F">Folga</option><option value="X">Falta</option>
+  </select>
+  <div id="hrs">
+   <div class="row"><div><label>Entrada</label><input type="time" id="ent" value="06:00"></div>
+   <div><label>Saída</label><input type="time" id="sai" value="17:00"></div></div>
+   <label>Intervalo (minutos)</label><input type="number" id="int" value="120" inputmode="numeric">
+  </div>
+  <label>Observação</label><input id="obs" placeholder="opcional">
+  <button class="btn" onclick="salvar()">Salvar dia</button>
+ </div>
+ <div class="card"><b>Últimos lançamentos</b><table id="ult"></table></div>
+</section>
+
+<section id="a2" hidden>
+ <div class="card">
+  <div class="row"><div><label>Mês</label><input type="month" id="mes" onchange="resumo()"></div>
+  <div><label>Pessoa</label><select id="pessoaM" onchange="resumo()"></select></div></div>
+  <table id="tab"></table>
+  <button class="btn" onclick="copiar()">Copiar resumo (WhatsApp)</button>
+  <button class="btn s" onclick="csv()">Baixar Excel (CSV)</button>
+ </div>
+</section>
+
+<section id="a3" hidden>
+ <div class="card">
+  <b>Equipe</b>
+  <label>Pessoa 1 (gerente)</label><input id="n0">
+  <label>Pessoa 2</label><input id="n1">
+  <label>Pessoa 3</label><input id="n2">
+  <label>Jornada diária (horas)</label><input type="number" step="0.25" id="jor">
+  <label>PIN do ponto</label><input id="ck" type="password" inputmode="numeric">
+  <label>Supabase URL</label><input id="cu">
+  <label>Chave anon (pública) do Supabase</label><input id="ca" placeholder="eyJ...">
+  <button class="btn" onclick="salvaAj()">Salvar ajustes</button>
+  <button class="btn s" onclick="sync(true)">Sincronizar agora</button>
+  <button class="btn s" onclick="backup()">Baixar backup</button>
+  <button class="btn s" onclick="document.getElementById('rest').click()">Restaurar backup</button>
+  <input type="file" id="rest" hidden accept=".json" onchange="restaura(this)">
+ </div>
+</section>
+</main>
+<script>
+const K='pontoFNS';
+let D=JSON.parse(localStorage.getItem(K)||'null')||{nomes:['Gerente','Peão 1','Peão 2'],jor:8,reg:[],cfg:{url:'',key:''}};
+D.cfg=D.cfg||{url:'',key:''};
+const SB_URL='https://movslygwwjqewlxgmwcc.supabase.co';
+const sbOn=()=>!!(D.cfg.anon);
+const base=()=>sbOn()?(D.cfg.url||SB_URL)+'/rest/v1/ponto_registros':'/api/ponto/registros';
+const live=()=>D.reg.filter(x=>!x.d);
+const $=id=>document.getElementById(id);
+const save=()=>localStorage.setItem(K,JSON.stringify(D));
+const hoje=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const fmt=m=>{const s=m<0?'-':'';m=Math.abs(Math.round(m));return s+Math.floor(m/60)+'h'+String(m%60).padStart(2,'0')};
+const br=d=>d.split('-').reverse().join('/');
+const min=t=>{const [h,m]=t.split(':').map(Number);return h*60+m};
+function trab(r){if(r.tipo!=='T')return 0;let m=min(r.sai)-min(r.ent);if(m<0)m+=1440;return Math.max(0,m-(r.int||0))}
+function aba(n){[1,2,3].forEach(i=>{$('a'+i).hidden=i!==n;$('t'+i).classList.toggle('on',i===n)});if(n==2)resumo();if(n==3)ajustes()}
+function tipoMuda(){$('hrs').hidden=$('tipo').value!=='T'}
+function pops(){['pessoa','pessoaM'].forEach(id=>{const v=$(id).value||0;$(id).innerHTML=D.nomes.map((n,i)=>`<option value="${i}">${n}</option>`).join('');$(id).value=v})}
+function salvar(){
+ const r={u:Date.now(),d:false,p:+$('pessoa').value,data:$('data').value,tipo:$('tipo').value,ent:$('ent').value,sai:$('sai').value,int:+$('int').value||0,obs:$('obs').value};
+ if(!r.data)return alert('Informe a data');
+ if(r.tipo==='T'&&(!r.ent||!r.sai))return alert('Informe entrada e saída');
+ D.reg=D.reg.filter(x=>!(x.p===r.p&&x.data===r.data));D.reg.push(r);save();$('obs').value='';lista();alert('Salvo: '+D.nomes[r.p]+' em '+br(r.data));sync();
+}
+function lista(){
+ const u=live().sort((a,b)=>b.data.localeCompare(a.data)).slice(0,10);
+ $('ult').innerHTML=u.map(r=>`<tr><td>${br(r.data).slice(0,5)} ${D.nomes[r.p]}</td><td>${r.tipo==='T'?r.ent+'–'+r.sai:r.tipo==='F'?'Folga':'Falta'}</td><td>${r.tipo==='T'?fmt(trab(r)):''}</td><td><button class="del" onclick="apaga('${r.p}','${r.data}')">✕</button></td></tr>`).join('')||'<tr><td>Nenhum lançamento</td></tr>';
+}
+function apaga(p,d){if(confirm('Apagar este lançamento?')){const x=D.reg.find(x=>x.p==p&&x.data===d);if(x){x.d=true;x.u=Date.now()}save();lista();resumo();sync()}}
+function dados(){
+ const p=+$('pessoaM').value,m=$('mes').value;
+ const rs=live().filter(x=>x.p===p&&x.data.startsWith(m)).sort((a,b)=>a.data.localeCompare(b.data));
+ let tw=0,te=0,dias=0,fal=0,fol=0;
+ const lin=rs.map(r=>{const w=trab(r),e=r.tipo==='T'?w-D.jor*60:0;if(r.tipo==='T'){dias++;tw+=w;te+=Math.max(e,0)}if(r.tipo==='X')fal++;if(r.tipo==='F')fol++;return{r,w,e}});
+ return{p,m,lin,tw,te,dias,fal,fol};
+}
+function resumo(){
+ const d=dados();
+ $('tab').innerHTML='<tr><th>Dia</th><th>Horário</th><th>Total</th><th>Extra</th></tr>'+d.lin.map(({r,w,e})=>`<tr><td>${br(r.data).slice(0,5)}</td><td>${r.tipo==='T'?r.ent+'–'+r.sai:r.tipo==='F'?'Folga':'Falta'}</td><td>${r.tipo==='T'?fmt(w):''}</td><td class="${e>0?'ex':e<0?'neg':''}">${r.tipo==='T'?fmt(e):''}</td></tr>`).join('')
+ +`<tr class="tot"><td>Mês</td><td>${d.dias} dias</td><td>${fmt(d.tw)}</td><td class="ex">${fmt(d.te)}</td></tr>`
+ +`<tr><td colspan=4>Faltas: ${d.fal} · Folgas: ${d.fol}</td></tr>`;
+}
+function copiar(){
+ const d=dados();const t=`*Ponto ${D.nomes[d.p]} — ${d.m.split('-').reverse().join('/')}*\nDias trabalhados: ${d.dias}\nTotal de horas: ${fmt(d.tw)}\nHoras extras: ${fmt(d.te)}\nFaltas: ${d.fal} | Folgas: ${d.fol}`;
+ navigator.clipboard.writeText(t).then(()=>alert('Copiado!\n\n'+t));
+}
+function baixa(nome,txt,tipo){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:tipo}));a.download=nome;a.click()}
+function csv(){
+ const m=$('mes').value;let s='﻿Pessoa;Data;Situação;Entrada;Saída;Intervalo(min);Horas;Extra;Obs\n';
+ live().filter(x=>x.data.startsWith(m)).sort((a,b)=>a.p-b.p||a.data.localeCompare(b.data)).forEach(r=>{const w=trab(r);s+=[D.nomes[r.p],br(r.data),{T:'Trabalhou',F:'Folga',X:'Falta'}[r.tipo],r.ent||'',r.sai||'',r.int||'',r.tipo==='T'?fmt(w):'',r.tipo==='T'?fmt(w-D.jor*60):'',r.obs||''].join(';')+'\n'});
+ baixa('ponto_'+m+'.csv',s,'text/csv');
+}
+function ajustes(){D.nomes.forEach((n,i)=>$('n'+i).value=n);$('jor').value=D.jor;$('ck').value=D.cfg.key;$('cu').value=D.cfg.url||SB_URL;$('ca').value=D.cfg.anon||''}
+function salvaAj(){D.nomes=[0,1,2].map(i=>$('n'+i).value||'Pessoa '+(i+1));D.jor=+$('jor').value||8;D.cfg={url:$('cu').value.trim().replace(/\/$/,''),key:$('ck').value.trim(),anon:$('ca').value.trim()};save();pops();alert('Salvo');sync(true)}
+function backup(){baixa('backup_ponto_'+hoje()+'.json',JSON.stringify(D),'application/json')}
+function restaura(el){const f=el.files[0];if(!f)return;f.text().then(t=>{if(confirm('Substituir todos os dados atuais pelo backup?')){D=JSON.parse(t);save();pops();lista();alert('Restaurado')}})}
+let syncing=false;
+function stat(t){$('st').textContent=t}
+async function sync(manual){
+ if(location.protocol==='file:'&&!sbOn()){stat('só local');return}
+ if(!navigator.onLine){stat('offline · '+pend()+' a enviar');return}
+ if(syncing)return;syncing=true;stat('sincronizando…');
+ const H=sbOn()?{apikey:D.cfg.anon,Authorization:'Bearer '+D.cfg.anon,'X-Pin':D.cfg.key,'Content-Type':'application/json'}:{'X-Pin':D.cfg.key,'Content-Type':'application/json'};
+ try{
+  const g=await fetch(base()+(sbOn()?'?select=*':''),{headers:H});
+  if(!g.ok)throw new Error('GET '+g.status);
+  const srv=await g.json();const sm={};
+  srv.forEach(x=>{sm[x.p+'|'+x.data]=x;const l=D.reg.find(y=>y.p===x.p&&y.data===x.data);
+   if(!l)D.reg.push({p:x.p,data:x.data,tipo:x.tipo,ent:x.ent,sai:x.sai,int:x.intervalo,obs:x.obs,d:x.d,u:+x.u});
+   else if(+x.u>l.u)Object.assign(l,{tipo:x.tipo,ent:x.ent,sai:x.sai,int:x.intervalo,obs:x.obs,d:x.d,u:+x.u})});
+  const up=D.reg.filter(l=>{const x=sm[l.p+'|'+l.data];return !x||l.u>+x.u}).map(l=>({p:l.p,data:l.data,tipo:l.tipo,ent:l.ent||null,sai:l.sai||null,intervalo:l.int||0,obs:l.obs||'',d:!!l.d,u:l.u}));
+  if(up.length){const q=await fetch(base()+(sbOn()?'?on_conflict=p,data':''),{method:'POST',headers:sbOn()?{...H,Prefer:'resolution=merge-duplicates'}:H,body:JSON.stringify(up)});if(!q.ok)throw new Error('POST '+q.status)}
+  save();lista();if(!$('a2').hidden)resumo();stat('✔ sincronizado')
+ }catch(e){stat('erro sync');if(manual)alert('Falha ao sincronizar: '+e.message)}
+ syncing=false;
+}
+function pend(){return D.reg.length}
+addEventListener('online',()=>sync());addEventListener('offline',()=>stat('offline'));
+setInterval(()=>sync(),120000);
+$('data').value=hoje();$('mes').value=hoje().slice(0,7);pops();lista();
+sync();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
