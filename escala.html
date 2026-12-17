@@ -24,7 +24,7 @@ label{display:block;font-size:13px;color:#555;margin:0 0 3px}select{width:100%;p
 .pr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #dfe4ee}.pr:first-of-type{border-top:0}.pr b{font-size:15px}.pr .h{font-size:13px;text-align:right}
 .tg{display:inline-block;padding:2px 9px;border-radius:10px;color:#fff;font-weight:700;font-size:12px}
 .ban{background:#ffe600;color:#0f2350;font-weight:800;padding:12px;border-radius:14px;text-align:center;margin-bottom:12px;font-size:16px;line-height:1.35;box-shadow:0 1px 4px #0002}.ban small{display:block;font-weight:600;font-size:12px;margin-top:3px}
-.alm table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}.alm td{padding:8px 4px;border-bottom:1px solid #e3e7ef}.alm td:first-child{font-weight:800;font-size:18px;color:#0f2350;white-space:nowrap}.alm ol{margin:6px 0 0 18px;padding:0;font-size:13px;line-height:1.5}.alm summary{font-weight:700;cursor:pointer;font-size:15px}
+.alm table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}.alm td{padding:8px 4px;border-bottom:1px solid #e3e7ef}.alm td:first-child{font-weight:800;font-size:18px;color:#0f2350;white-space:nowrap}.alm ol{margin:6px 0 0 18px;padding:0;font-size:13px;line-height:1.5}.as{background:#f2f6ff;border:1px solid #cdd9f3;border-radius:10px;padding:8px;margin:8px 0;font-size:13px}.as b{color:#0f2350}.as .on{color:#0a7a2f;font-weight:800}.as .off{color:#c0121b;font-weight:800}.alm summary{font-weight:700;cursor:pointer;font-size:15px}
 .rod{font-size:12px;color:#667;text-align:center;margin:6px 0 20px}
 </style></head><body>
 <header><b>Escala de trabalho</b><div>Fazenda Nossa Senhora · entrada 07:30 · almoço 11:30–13:00 · saída 17:24</div></header>
@@ -47,9 +47,10 @@ label{display:block;font-size:13px;color:#555;margin:0 0 3px}select{width:100%;p
 <tr><td>12:50</td><td>Voltar ao serviço às 13:00<br><small>10 min antes</small></td></tr>
 <tr><td>17:24</td><td>Fim do expediente</td></tr>
 </table>
+<div id="alsem"></div>
 <b style="font-size:13px">Como criar no Android</b>
-<ol><li>Abra o app <b>Relógio</b> do celular, aba <b>Alarme</b>.</li><li>Toque em <b>+</b> e escolha a hora.</li><li>Marque os dias: <b>seg, ter, qua, qui, sex, sáb</b>.</li><li>Escreva o nome (rótulo) como na tabela e toque em <b>Salvar</b>.</li><li>Repita para os 4 horários.</li></ol>
-<p style="font-size:12px;color:#667;margin:8px 0 0">O alarme do relógio toca mesmo com a tela bloqueada e sem sinal. Ele também toca nos dias de folga: desligue o alarme naquele dia ou veja o calendário acima.</p>
+<ol><li>Abra o app <b>Relógio</b> do celular, aba <b>Alarme</b>.</li><li>Toque em <b>+</b> e escolha a hora.</li><li>Marque só os <b>dias de trabalho da semana</b>, como mostra o quadro acima. Toda semana confira o quadro e ajuste os dias.</li><li>Escreva o nome (rótulo) como na tabela e toque em <b>Salvar</b>.</li><li>Repita para os 4 horários.</li></ol>
+<p style="font-size:12px;color:#667;margin:8px 0 0">O alarme do relógio toca mesmo com a tela bloqueada e sem sinal. Ele repete toda semana nos dias marcados: quando a escala mudar, ajuste os dias.</p>
 </details>
 <div class="rod" id="rod"></div>
 </main>
@@ -74,6 +75,16 @@ let EM='',ES='';
 function trocaEu(){S.eu=+$('eu').value;save();render()}
 function mes(m){EM=m;render()}
 function sel(k){ES=k;render()}
+function alarmesSemana(){
+ const h=hoje(),ks=Object.keys(S.esc),qs=(S.lock||S.eu>=0)?[S.eu]:[0,1,2];
+ const seg=k=>{const d=new Date(k+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return d.toISOString().slice(0,10)};
+ const base=(S.esc[h]?h:ks[0]);let m0=seg(base),out='';
+ [0,1].forEach(w=>{const m=soma(m0,7*w),dias=[0,1,2,3,4,5,6].map(j=>soma(m,j));
+  out+=`<div class="as"><b>Semana de ${br(m).slice(0,5)} a ${br(dias[6]).slice(0,5)}</b>`+qs.map(i=>{
+   const lig=[],des=[];dias.forEach((k,j)=>{if(!S.esc[k])return;const v=S.esc[k][i];const nm=['seg','ter','qua','qui','sex','sáb','dom'][j];(v==='T'||v==='H'?lig:des).push(nm+(v==='H'?' (só 07:20 e 11:30)':''))});
+   return `<div style="margin-top:4px">${S.lock?'':'<b>'+S.nomes[i]+'</b>: '}<span class="on">ligar:</span> ${lig.join(', ')||'—'}<br><span class="off">desligar:</span> ${des.join(', ')||'—'}</div>`}).join('')+'</div>'});
+ $('alsem').innerHTML=out;
+}
 function render(){
  const h=hoje(),ks=Object.keys(S.esc);
  $('eu').innerHTML='<option value="-1">Todos</option>'+S.nomes.map((n,i)=>`<option value="${i}">${n}</option>`).join('');$('eu').value=S.eu;
@@ -97,6 +108,7 @@ function render(){
  $('cal').innerHTML=g;
  const v=S.esc[ES];
  $('det').innerHTML=v?`<h4>${DS[dow(ES)]}, ${br(ES)}${FER[ES]?' · '+FER[ES]:''}</h4>`+quem.map(i=>`<div class="pr"><b>${S.nomes[i]}</b><div class="h"><span class="tg ${v[i]}">${TG[v[i]]}</span>${v[i]!=='F'?'<div>'+HOR[v[i]]+'</div>':''}</div></div>`).join(''):'Toque em um dia do calendário.';
+ alarmesSemana();
  $('rod').textContent=S.at?'Escala atualizada em '+S.at.slice(8,10)+'/'+S.at.slice(5,7)+' às '+S.at.slice(11):'';
 }
 render();
