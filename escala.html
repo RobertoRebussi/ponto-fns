@@ -25,6 +25,7 @@ label{display:block;font-size:13px;color:#555;margin:0 0 3px}select{width:100%;p
 .tg{display:inline-block;padding:2px 9px;border-radius:10px;color:#fff;font-weight:700;font-size:12px}
 .ban{background:#ffe600;color:#0f2350;font-weight:800;padding:12px;border-radius:14px;text-align:center;margin-bottom:12px;font-size:16px;line-height:1.35;box-shadow:0 1px 4px #0002}.ban small{display:block;font-weight:600;font-size:12px;margin-top:3px}
 .alm table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}.alm td{padding:8px 4px;border-bottom:1px solid #e3e7ef}.alm td:first-child{font-weight:800;font-size:18px;color:#0f2350;white-space:nowrap}.alm ol{margin:6px 0 0 18px;padding:0;font-size:13px;line-height:1.5}.as{background:#f2f6ff;border:1px solid #cdd9f3;border-radius:10px;padding:8px;margin:8px 0;font-size:13px}.as b{color:#0f2350}.as .on{color:#0a7a2f;font-weight:800}.as .off{color:#c0121b;font-weight:800}.alm summary{font-weight:700;cursor:pointer;font-size:15px}
+.cb{background:#e8f5e9;border:2px solid #2f8a3c;border-radius:14px;padding:12px;margin-bottom:12px}.cb b{font-size:16px;color:#14532d}.cb a.bt{display:block;text-align:center;background:#2f8a3c;color:#fff;font-weight:800;text-decoration:none;padding:12px;border-radius:10px;margin-top:8px;font-size:15px}.cb a.bt.s{background:#0f2350}.cb ol{margin:6px 0 0 18px;padding:0;font-size:13px;line-height:1.5}.cb small{color:#355}
 .rod{font-size:12px;color:#667;text-align:center;margin:6px 0 20px}
 </style></head><body>
 <header><b>Escala de trabalho</b><div>Fazenda Nossa Senhora · entrada 07:30 · almoço 11:30–13:00 · saída 17:24</div></header>
@@ -33,6 +34,7 @@ label{display:block;font-size:13px;color:#555;margin:0 0 3px}select{width:100%;p
 <div id="aviso" class="aviso" hidden></div>
 <div class="card" id="euCard"><label for="eu">Quem é você?</label><select id="eu" onchange="trocaEu()"></select></div>
 <div class="hj" id="hj" style="margin-bottom:12px"></div>
+<div id="calBox" class="cb" hidden></div>
 <div class="card">
  <b>Calendário</b>
  <div class="mh"><button id="m12" onclick="mes('2026-12')">Dezembro</button><button id="m01" onclick="mes('2027-01')">Janeiro</button></div>
@@ -40,7 +42,7 @@ label{display:block;font-size:13px;color:#555;margin:0 0 3px}select{width:100%;p
  <div class="lg"><span><i style="background:#1f5fd0"></i>trabalha</span><span><i style="background:#d4111b"></i>folga</span><span><i style="background:#e8a400"></i>até meio-dia</span></div>
  <div id="det" class="det"></div>
 </div>
-<details class="card alm"><summary>⏰ Alarmes no celular (fazer uma vez)</summary>
+<details class="card alm"><summary>⏰ Plano B: alarmes no Relógio (só se o calendário não funcionar)</summary>
 <table>
 <tr><td>07:20</td><td>Estar no serviço às 07:30<br><small>10 min antes</small></td></tr>
 <tr><td>11:30</td><td>Hora do almoço</td></tr>
@@ -65,6 +67,7 @@ const save=()=>localStorage.setItem(K,JSON.stringify(S));
  const pp=h.match(/pos=(\d)/),mu=h.match(/meu=([^&]+)/);
  if(pp&&mu){S.nomes=['—','—','—'];S.nomes[Math.min(+pp[1],2)]=decodeURIComponent(mu[1]).trim();S.eu=Math.min(+pp[1],2);S.lock=true;ch=true}
  if(/livre=1/.test(h)){S.lock=false;ch=true}
+ const cc=h.match(/cal=(\d)-([a-f0-9]{12})/);if(cc){S.cal={pos:+cc[1],tok:cc[2]};ch=true}
  if(ch)save();if(h)history.replaceState(null,'',location.pathname+location.search)})();
 const FER={'2026-12-25':'Natal','2027-01-01':'Ano Novo'},DS=['dom','seg','ter','qua','qui','sex','sáb'];
 const HOR={T:'Entrada 07:30 · Almoço 11:30–13:00 · Saída 17:24',H:'Entrada 07:30 · Saída 11:30 (meio período)',F:'FOLGA'},TG={T:'Trabalha',H:'Até meio-dia',F:'Folga'};
@@ -84,6 +87,15 @@ function alarmesSemana(){
    const lig=[],des=[];dias.forEach((k,j)=>{if(!S.esc[k])return;const v=S.esc[k][i];const nm=['seg','ter','qua','qui','sex','sáb','dom'][j];(v==='T'||v==='H'?lig:des).push(nm+(v==='H'?' (só 07:20 e 11:30)':''))});
    return `<div style="margin-top:4px">${S.lock?'':'<b>'+S.nomes[i]+'</b>: '}<span class="on">ligar:</span> ${lig.join(', ')||'—'}<br><span class="off">desligar:</span> ${des.join(', ')||'—'}</div>`}).join('')+'</div>'});
  $('alsem').innerHTML=out;
+}
+function calBox(){
+ const b=$('calBox');if(!S.cal){b.hidden=true;return}
+ const dir=location.origin+location.pathname.replace(/[^/]*$/,''),f=dir+'cal/p'+S.cal.pos+'-'+S.cal.tok+'.ics',w='webcal://'+f.replace(/^https?:\/\//,'');
+ const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent);
+ b.hidden=false;
+ b.innerHTML='<b>🔔 Ativar avisos no meu calendário</b><div style="font-size:13px;margin-top:4px">Toque uma vez. Os avisos tocam <b>só nos dias que você trabalha</b>: 07:20 (estar no serviço às 07:30), 11:30 (almoço), 12:50 (voltar às 13:00) e 17:24 (saída). Funcionam sem internet.</div>'
+ +(ios?'<a class="bt" href="'+w+'">Adicionar ao Calendário do iPhone</a><ol><li>Toque no botão e depois em <b>Assinar</b>.</li><li>Confirme em <b>Adicionar</b>. Assim ele se atualiza sozinho quando a escala mudar.</li><li>Em Ajustes, Notificações, Calendário, deixe as notificações <b>ligadas</b> com som.</li></ol>'
+  :'<a class="bt" href="'+f+'" download>Baixar avisos para o Calendário (Android)</a><ol><li>Toque no botão e abra o arquivo baixado com o <b>Calendário</b>.</li><li>Escolha sua conta e toque em <b>Salvar/Importar</b>.</li><li>Em Ajustes, Apps, Calendário, Notificações, deixe as notificações <b>ligadas</b> com som.</li><li>Quando a escala mudar, toque no botão de novo.</li></ol><small>iPhone? <a href="'+w+'">toque aqui</a>.</small>');
 }
 function render(){
  const h=hoje(),ks=Object.keys(S.esc);
@@ -108,7 +120,7 @@ function render(){
  $('cal').innerHTML=g;
  const v=S.esc[ES];
  $('det').innerHTML=v?`<h4>${DS[dow(ES)]}, ${br(ES)}${FER[ES]?' · '+FER[ES]:''}</h4>`+quem.map(i=>`<div class="pr"><b>${S.nomes[i]}</b><div class="h"><span class="tg ${v[i]}">${TG[v[i]]}</span>${v[i]!=='F'?'<div>'+HOR[v[i]]+'</div>':''}</div></div>`).join(''):'Toque em um dia do calendário.';
- alarmesSemana();
+ alarmesSemana();calBox();
  $('rod').textContent=S.at?'Escala atualizada em '+S.at.slice(8,10)+'/'+S.at.slice(5,7)+' às '+S.at.slice(11):'';
 }
 render();
