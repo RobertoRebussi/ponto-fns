@@ -39,6 +39,7 @@ td:first-child,th:first-child{text-align:left}
 .pr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #dfe4ee}.pr:first-of-type{border-top:0}
 .pr b{font-size:15px}.pr .h{font-size:13px;text-align:right}.tg{display:inline-block;padding:2px 9px;border-radius:10px;color:#fff;font-weight:700;font-size:12px}
 .tg.T{background:#1f5fd0}.tg.F{background:#d4111b}.tg.H{background:#e8a400}.fer{font-size:11px;color:#a86b00;font-weight:700}
+.ed{background:#fffaf0;border:2px solid #e8a400;border-radius:12px;padding:10px;margin-top:8px}.ed h4{margin:0 0 6px;color:#7a4b00}.ed select{width:auto;min-width:130px;padding:8px}.ed textarea{width:100%;padding:8px;font-size:15px;border:1px solid #bbb;border-radius:8px;margin-top:4px}.wr{background:#fdecea;border:1px solid #e6a19b;border-radius:8px;padding:6px 8px;margin-top:8px;font-size:13px;color:#8a1c14}.ok2{background:#e8f5e9;border:1px solid #9ccc9f;border-radius:8px;padding:6px 8px;margin-top:8px;font-size:13px;color:#1b5e20}
 </style>
 </head>
 <body>
@@ -89,6 +90,8 @@ td:first-child,th:first-child{text-align:left}
   <div id="cal" class="cal" style="margin-top:8px"></div>
   <div class="lg"><span><i style="background:#1f5fd0"></i>trabalha</span><span><i style="background:#d4111b"></i>folga</span><span><i style="background:#e8a400"></i>até meio-dia</span></div>
   <div id="det" class="det"></div>
+  <div id="edBox" class="ed" hidden></div>
+  <button class="btn s" id="edBtn" onclick="edToggle()">✏️ Editar escala</button>
   <div class="row"><div><button class="btn" onclick="copiaEsc(1)">Copiar o dia</button></div><div><button class="btn" onclick="copiaEsc(7)">Copiar 7 dias</button></div></div>
   <p style="font-size:12px;color:#666">Escala sujeita a ajuste com aviso prévio. Os nomes vêm de Ajustes.</p>
  </div>
@@ -104,6 +107,7 @@ td:first-child,th:first-child{text-align:left}
   <label>PIN do ponto</label><input id="ck" type="password" inputmode="numeric">
   <label>Supabase URL</label><input id="cu">
   <label>Chave anon (pública) do Supabase</label><input id="ca" placeholder="eyJ...">
+  <label>Token do GitHub (só para editar a escala)</label><input id="gh" type="password" placeholder="github_pat_...">
   <button class="btn" onclick="salvaAj()">Salvar ajustes</button>
   <button class="btn s" onclick="sync(true)">Sincronizar agora</button>
   <button class="btn s" onclick="backup()">Baixar backup</button>
@@ -128,13 +132,13 @@ const fmt=m=>{const s=m<0?'-':'';m=Math.abs(Math.round(m));return s+Math.floor(m
 const br=d=>d.split('-').reverse().join('/');
 const min=t=>{const [h,m]=t.split(':').map(Number);return h*60+m};
 function trab(r){if(r.tipo!=='T')return 0;let m=min(r.sai)-min(r.ent);if(m<0)m+=1440;return Math.max(0,m-(r.int||0))}
-function aba(n){[1,2,3,4].forEach(i=>{$('a'+i).hidden=i!==n;$('t'+i).classList.toggle('on',i===n)});if(n==2)resumo();if(n==3)ajustes();if(n==4){escala();fetch('escala.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{ESC=j.dias;escala()}).catch(()=>{})}}
+function aba(n){[1,2,3,4].forEach(i=>{$('a'+i).hidden=i!==n;$('t'+i).classList.toggle('on',i===n)});if(n==2)resumo();if(n==3)ajustes();if(n==4){escala();fetch('escala.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(!PEND){ESC=j.dias;AV=j.aviso||'';escala()}}).catch(()=>{})}}
 function tipoMuda(){$('hrs').hidden=$('tipo').value!=='T'}
 function pops(){const e=$('pessoaE'),ev=e.value||'a';e.innerHTML='<option value="a">Todos</option>'+D.nomes.map((n,i)=>`<option value="${i}">${n}</option>`).join('');e.value=ev;['pessoa','pessoaM'].forEach(id=>{const v=$(id).value||0;$(id).innerHTML=D.nomes.map((n,i)=>`<option value="${i}">${n}</option>`).join('');$(id).value=v})}
 let ESC={"2026-12-16":"TTT","2026-12-17":"TTT","2026-12-18":"TTT","2026-12-19":"HFT","2026-12-20":"FTF","2026-12-21":"TTT","2026-12-22":"TTT","2026-12-23":"TTT","2026-12-24":"TFF","2026-12-25":"TFF","2026-12-26":"HTT","2026-12-27":"FFT","2026-12-28":"TTT","2026-12-29":"TFT","2026-12-30":"TTF","2026-12-31":"HTT","2027-01-01":"FTF","2027-01-02":"HFT","2027-01-03":"FTF","2027-01-04":"TTT","2027-01-05":"TTT","2027-01-06":"TTT","2027-01-07":"TFT","2027-01-08":"TTF","2027-01-09":"HFT","2027-01-10":"FTF","2027-01-11":"TTT","2027-01-12":"TTT","2027-01-13":"TTT","2027-01-14":"TFT","2027-01-15":"TTF","2027-01-16":"HFT","2027-01-17":"FTF","2027-01-18":"TTT","2027-01-19":"TTT","2027-01-20":"TTF","2027-01-21":"TFT","2027-01-22":"TTF","2027-01-23":"HTT","2027-01-24":"FFT","2027-01-25":"TTF","2027-01-26":"TTT","2027-01-27":"TTT","2027-01-28":"TFT","2027-01-29":"TTF","2027-01-30":"HTT","2027-01-31":"FFT"};
 const FER={'2026-12-25':'Natal','2027-01-01':'Ano Novo'},DS=['dom','seg','ter','qua','qui','sex','sáb'],MN={'2026-12':'Dezembro de 2026','2027-01':'Janeiro de 2027'};
 const HOR={T:'Entrada 07:30 · Almoço 11:30–13:00 · Saída 17:24',H:'Entrada 07:30 · Saída 11:30 (meio período)',F:'FOLGA'},TG={T:'Trabalha',H:'Até meio-dia',F:'Folga'};
-let EM='',ES='';
+let EM='',ES='',ED=false,PEND=false,AV='';
 const dow=k=>new Date(k+'T12:00:00').getDay();
 function escMes(m){EM=m;escala()}
 function escSel(k){ES=k;escala()}
@@ -154,6 +158,47 @@ function escala(){
  $('cal').innerHTML=g;
  const v=ESC[ES];
  $('det').innerHTML=v?`<h4>${DS[dow(ES)]}, ${br(ES)}${FER[ES]?' · '+FER[ES]:''}</h4>`+(sel==='a'?[0,1,2]:[+sel]).map(i=>`<div class="pr"><b>${D.nomes[i]}</b><div class="h"><span class="tg ${v[i]}">${TG[v[i]]}</span>${v[i]!=='F'?'<div>'+HOR[v[i]]+'</div>':''}</div></div>`).join(''):'Toque em um dia do calendário.';
+ edRender();
+}
+
+const soma=(k,n)=>{const d=new Date(k+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
+function edToggle(){
+ if(!ED){if(!D.cfg.gh){alert('Para editar a escala, cole o token do GitHub em Ajustes.');return}ED=true}else{if(PEND&&!confirm('Há mudanças não publicadas. Sair mesmo assim?'))return;ED=false}
+ $('edBtn').textContent=ED?'Sair da edição':'✏️ Editar escala';escala()
+}
+function edRegras(){
+ const ks=Object.keys(ESC).sort(),er=[],nm=D.nomes,add=(t,k)=>er.push(t+' em '+br(k).slice(0,5));
+ ks.forEach(k=>{const [l,a,d]=ESC[k],w=dow(k),ant=soma(k,-1);
+  if(k>='2027-01-04'&&w>=1&&w<=5&&a!=='T'&&d!=='T')add(nm[0]+' sozinho (seg a sex)',k);
+  if(w===1&&a!=='T'&&d!=='T')add('Segunda sem peão',k);
+  if(a==='T'&&d!=='T'&&l!=='T'&&w!==0&&k!=='2027-01-01')add(nm[1]+' sozinho no vagão',k);
+  if(l==='H'&&d!=='T'&&k!=='2026-12-31')add('Sábado de meio período sem '+nm[2],k);
+  if(w===0&&k>'2026-12-20'&&a==='T'&&ESC[ant]&&ESC[ant][2]!=='T')add('Domingo do '+nm[1]+' sem ração pronta (sábado sem '+nm[2]+')',k)});
+ [1,2].forEach(i=>{let run=0,fo=0;ks.forEach(k=>{const v=ESC[k][i];run=v==='T'?run+1:0;fo=v==='F'?fo+1:0;if(run>5)add(nm[i]+' mais de 5 dias seguidos',k);if(i===1&&fo>1&&k!=='2026-12-25')add(nm[1]+' com 2 folgas seguidas',k)})});
+ return [...new Set(er)]
+}
+function edSet(k,i,v){ESC[k]=ESC[k].slice(0,i)+v+ESC[k].slice(i+1);PEND=true;escala()}
+function edRender(){
+ const b=$('edBox');if(!b)return;
+ if(!ED||!ESC[ES]){b.hidden=true;return}
+ const v=ESC[ES],w=edRegras();
+ b.hidden=false;
+ b.innerHTML=`<h4>✏️ Editando ${DS[dow(ES)]} ${br(ES)}</h4>`+[0,1,2].map(i=>`<div class="pr"><b>${D.nomes[i]}</b><select onchange="edSet('${ES}',${i},this.value)">${['T','H','F'].map(x=>`<option value="${x}"${v[i]===x?' selected':''}>${TG[x]}</option>`).join('')}</select></div>`).join('')
+ +`<label>Aviso para todos (aparece no topo da página deles)</label><textarea id="edAv" rows="2" oninput="AV=this.value;PEND=true" placeholder="ex.: Escala da semana mudou, confira">${AV}</textarea>`
+ +(w.length?`<div class="wr">⚠️ Regras quebradas na escala:<br>• ${w.join('<br>• ')}</div>`:'<div class="ok2">✅ Nenhuma regra quebrada.</div>')
+ +`<button class="btn" onclick="edPublica()">${PEND?'Salvar e publicar para todos':'Publicar (sem mudanças)'}</button>`;
+}
+async function edPublica(){
+ if(!navigator.onLine)return alert('Sem internet. Tente de novo com sinal.');
+ const w=edRegras();if(w.length&&!confirm('Há regras quebradas:\n\n'+w.join('\n')+'\n\nPublicar mesmo assim?'))return;
+ const b64=s=>btoa(unescape(encodeURIComponent(s))),u='https://api.github.com/repos/RobertoRebussi/ponto-fns/contents/escala.json',H={Authorization:'Bearer '+D.cfg.gh,Accept:'application/vnd.github+json'};
+ try{
+  const g=await fetch(u+'?t='+Date.now(),{headers:H});if(!g.ok)throw new Error('ler '+g.status);const sha=(await g.json()).sha;
+  const ag=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16).replace('T',' ');
+  const p=await fetch(u,{method:'PUT',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({message:'Escala atualizada',content:b64(JSON.stringify({atualizado:ag,aviso:AV,dias:ESC},null,1)),sha})});
+  if(!p.ok)throw new Error('salvar '+p.status);
+  PEND=false;alert('Publicado! Os celulares mostram a nova escala em cerca de 1 minuto.');escala()
+ }catch(e){alert('Falha ao publicar: '+e.message+'\n(401 = token errado ou vencido; 404 = token sem acesso ao repositório)')}
 }
 function copiaEsc(n){
  const ks=Object.keys(ESC);let i=ks.indexOf(ES);if(i<0)return alert('Toque em um dia da escala primeiro');
@@ -194,8 +239,8 @@ function csv(){
  live().filter(x=>x.data.startsWith(m)).sort((a,b)=>a.p-b.p||a.data.localeCompare(b.data)).forEach(r=>{const w=trab(r);s+=[D.nomes[r.p],br(r.data),{T:'Trabalhou',F:'Folga',X:'Falta'}[r.tipo],r.ent||'',r.sai||'',r.int||'',r.tipo==='T'?fmt(w):'',r.tipo==='T'?fmt(w-D.jor*60):'',r.obs||''].join(';')+'\n'});
  baixa('ponto_'+m+'.csv',s,'text/csv');
 }
-function ajustes(){D.nomes.forEach((n,i)=>$('n'+i).value=n);$('jor').value=D.jor;$('ck').value=D.cfg.key;$('cu').value=D.cfg.url||SB_URL;$('ca').value=D.cfg.anon||''}
-function salvaAj(){D.nomes=[0,1,2].map(i=>$('n'+i).value||'Pessoa '+(i+1));D.jor=+$('jor').value||8;D.cfg={url:$('cu').value.trim().replace(/\/$/,''),key:$('ck').value.trim(),anon:$('ca').value.trim()};save();pops();alert('Salvo');sync(true)}
+function ajustes(){D.nomes.forEach((n,i)=>$('n'+i).value=n);$('jor').value=D.jor;$('ck').value=D.cfg.key;$('cu').value=D.cfg.url||SB_URL;$('ca').value=D.cfg.anon||'';$('gh').value=D.cfg.gh||''}
+function salvaAj(){D.nomes=[0,1,2].map(i=>$('n'+i).value||'Pessoa '+(i+1));D.jor=+$('jor').value||8;D.cfg={url:$('cu').value.trim().replace(/\/$/,''),key:$('ck').value.trim(),anon:$('ca').value.trim(),gh:$('gh').value.trim()};save();pops();alert('Salvo');sync(true)}
 function backup(){baixa('backup_ponto_'+hoje()+'.json',JSON.stringify(D),'application/json')}
 function restaura(el){const f=el.files[0];if(!f)return;f.text().then(t=>{if(confirm('Substituir todos os dados atuais pelo backup?')){D=JSON.parse(t);save();pops();lista();alert('Restaurado')}})}
 let syncing=false;
