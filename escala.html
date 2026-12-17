@@ -28,7 +28,7 @@ label{display:block;font-size:13px;color:#555;margin:0 0 3px}select{width:100%;p
 <header><b>Escala de trabalho</b><div>Fazenda Nossa Senhora · jornada 07:30–11:30 e 13:00–17:24</div></header>
 <main>
 <div id="aviso" class="aviso" hidden></div>
-<div class="card"><label for="eu">Quem é você?</label><select id="eu" onchange="trocaEu()"></select></div>
+<div class="card" id="euCard"><label for="eu">Quem é você?</label><select id="eu" onchange="trocaEu()"></select></div>
 <div class="hj" id="hj" style="margin-bottom:12px"></div>
 <div class="card">
  <b>Calendário</b>
@@ -47,6 +47,9 @@ const save=()=>localStorage.setItem(K,JSON.stringify(S));
 (function(){const h=location.hash;let ch=false;const m=h.match(/nomes=([^&]+)/),e=h.match(/eu=(\d)/);
  if(m){const n=decodeURIComponent(m[1]).split(',').map(x=>x.trim()).filter(Boolean).slice(0,3);if(n.length===3){S.nomes=n;ch=true}}
  if(e){S.eu=Math.min(+e[1],2);ch=true}
+ const pp=h.match(/pos=(\d)/),mu=h.match(/meu=([^&]+)/);
+ if(pp&&mu){S.nomes=['—','—','—'];S.nomes[Math.min(+pp[1],2)]=decodeURIComponent(mu[1]).trim();S.eu=Math.min(+pp[1],2);S.lock=true;ch=true}
+ if(/livre=1/.test(h)){S.lock=false;ch=true}
  if(ch)save();if(h)history.replaceState(null,'',location.pathname+location.search)})();
 const FER={'2026-12-25':'Natal','2027-01-01':'Ano Novo'},DS=['dom','seg','ter','qua','qui','sex','sáb'];
 const HOR={T:'07:30–11:30 e 13:00–17:24',H:'07:30–11:30 (meio período)',F:'FOLGA'},TG={T:'Trabalha',H:'Até meio-dia',F:'Folga'};
@@ -61,7 +64,8 @@ function render(){
  const h=hoje(),ks=Object.keys(S.esc);
  $('eu').innerHTML='<option value="-1">Todos</option>'+S.nomes.map((n,i)=>`<option value="${i}">${n}</option>`).join('');$('eu').value=S.eu;
  $('aviso').hidden=!S.aviso;$('aviso').textContent=S.aviso||'';
- const quem=S.eu<0?[0,1,2]:[S.eu];
+ $('euCard').hidden=!!S.lock;
+ const quem=(S.lock||S.eu>=0)?[S.eu]:[0,1,2];
  const card=(k,t)=>{const v=S.esc[k];if(!v)return `<div class="F" style="background:#8a93a6"><small>${t}</small><b>—</b><span>fora da escala</span></div>`;
   if(S.eu>=0){const x=v[S.eu];return `<div class="${x}"><small>${t} · ${DS[dow(k)]} ${br(k).slice(0,5)}${FER[k]?' · '+FER[k]:''}</small><b>${TG[x]}</b><span>${x==='F'?'Bom descanso':HOR[x]}</span></div>`}
   return `<div style="background:#0f2350"><small>${t} · ${DS[dow(k)]} ${br(k).slice(0,5)}</small>`+[0,1,2].map(i=>`<div class="lin"><b style="font-size:14px;display:inline">${S.nomes[i]}</b> · ${TG[v[i]]}</div>`).join('')+'</div>'};
