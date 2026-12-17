@@ -144,6 +144,7 @@ let syncing=false;
 function stat(t){$('st').textContent=t}
 async function sync(manual){
  if(location.protocol==='file:'&&!sbOn()){stat('só local');return}
+ if(!sbOn()&&/github\.io$/.test(location.hostname)){stat('falta a chave anon em Ajustes');if(manual)alert('Falta colar a chave anon do Supabase e o PIN em Ajustes.');return}
  if(!navigator.onLine){stat('offline · '+pend()+' a enviar');return}
  if(syncing)return;syncing=true;stat('sincronizando…');
  const H=sbOn()?{apikey:D.cfg.anon,Authorization:'Bearer '+D.cfg.anon,'X-Pin':D.cfg.key,'Content-Type':'application/json'}:{'X-Pin':D.cfg.key,'Content-Type':'application/json'};
