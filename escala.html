@@ -25,7 +25,7 @@ label{display:block;font-size:13px;color:#555;margin:0 0 3px}select{width:100%;p
 .tg{display:inline-block;padding:2px 9px;border-radius:10px;color:#fff;font-weight:700;font-size:12px}
 .rod{font-size:12px;color:#667;text-align:center;margin:6px 0 20px}
 </style></head><body>
-<header><b>Escala de trabalho</b><div>Fazenda Nossa Senhora · jornada 07:30–11:30 e 13:00–17:24</div></header>
+<header><b>Escala de trabalho</b><div>Fazenda Nossa Senhora · entrada 07:30 · almoço 11:30–13:00 · saída 17:24</div></header>
 <main>
 <div id="aviso" class="aviso" hidden></div>
 <div class="card" id="euCard"><label for="eu">Quem é você?</label><select id="eu" onchange="trocaEu()"></select></div>
@@ -52,7 +52,7 @@ const save=()=>localStorage.setItem(K,JSON.stringify(S));
  if(/livre=1/.test(h)){S.lock=false;ch=true}
  if(ch)save();if(h)history.replaceState(null,'',location.pathname+location.search)})();
 const FER={'2026-12-25':'Natal','2027-01-01':'Ano Novo'},DS=['dom','seg','ter','qua','qui','sex','sáb'];
-const HOR={T:'07:30–11:30 e 13:00–17:24',H:'07:30–11:30 (meio período)',F:'FOLGA'},TG={T:'Trabalha',H:'Até meio-dia',F:'Folga'};
+const HOR={T:'Entrada 07:30 · Almoço 11:30–13:00 · Saída 17:24',H:'Entrada 07:30 · Saída 11:30 (meio período)',F:'FOLGA'},TG={T:'Trabalha',H:'Até meio-dia',F:'Folga'};
 const hoje=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const soma=(k,n)=>{const d=new Date(k+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
 const br=k=>k.split('-').reverse().join('/'),dow=k=>new Date(k+'T12:00:00').getDay();
