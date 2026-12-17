@@ -42,7 +42,7 @@ label{display:block;font-size:13px;color:#555;margin:0 0 3px}select{width:100%;p
  <div class="lg"><span><i style="background:#1f5fd0"></i>trabalha</span><span><i style="background:#d4111b"></i>folga</span><span><i style="background:#e8a400"></i>até meio-dia</span></div>
  <div id="det" class="det"></div>
 </div>
-<details class="card alm"><summary>⏰ Plano B: alarmes no Relógio (só se o calendário não funcionar)</summary>
+<details id="almBox" class="card alm"><summary>⏰ Alarmes no Relógio (fazer uma vez)</summary>
 <table>
 <tr><td>07:20</td><td>Estar no serviço às 07:30<br><small>10 min antes</small></td></tr>
 <tr><td>11:30</td><td>Hora do almoço</td></tr>
@@ -89,9 +89,10 @@ function alarmesSemana(){
  $('alsem').innerHTML=out;
 }
 function calBox(){
- const b=$('calBox');if(!S.cal){b.hidden=true;return}
+ const b=$('calBox'),ab=$('almBox');const ios0=/iPhone|iPad|iPod/i.test(navigator.userAgent);if(ab)ab.open=!(S.cal&&ios0);if(!S.cal){b.hidden=true;return}
  const dir=location.origin+location.pathname.replace(/[^/]*$/,''),f=dir+'cal/p'+S.cal.pos+'-'+S.cal.tok+'.ics',w='webcal://'+f.replace(/^https?:\/\//,'');
  const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent);
+ if(!ios){b.hidden=true;return}
  b.hidden=false;
  b.innerHTML='<b>🔔 Ativar avisos no meu calendário</b><div style="font-size:13px;margin-top:4px">Toque uma vez. Os avisos tocam <b>só nos dias que você trabalha</b>: 07:20 (estar no serviço às 07:30), 11:30 (almoço), 12:50 (voltar às 13:00) e 17:24 (saída). Funcionam sem internet.</div>'
  +(ios?'<a class="bt" href="'+w+'">Adicionar ao Calendário do iPhone</a><ol><li>Toque no botão e depois em <b>Assinar</b>.</li><li>Confirme em <b>Adicionar</b>. Assim ele se atualiza sozinho quando a escala mudar.</li><li>Em Ajustes, Notificações, Calendário, deixe as notificações <b>ligadas</b> com som.</li></ol>'
