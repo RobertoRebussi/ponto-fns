@@ -40,6 +40,12 @@ td:first-child,th:first-child{text-align:left}
 .pr b{font-size:15px}.pr .h{font-size:13px;text-align:right}.tg{display:inline-block;padding:2px 9px;border-radius:10px;color:#fff;font-weight:700;font-size:12px}
 .tg.T{background:#1f5fd0}.tg.F{background:#d4111b}.tg.H{background:#e8a400}.fer{font-size:11px;color:#a86b00;font-weight:700}
 .ed{background:#fffaf0;border:2px solid #e8a400;border-radius:12px;padding:10px;margin-top:8px}.ed h4{margin:0 0 6px;color:#7a4b00}.ed select{width:auto;min-width:130px;padding:8px}.ed textarea{width:100%;padding:8px;font-size:15px;border:1px solid #bbb;border-radius:8px;margin-top:4px}.wr{background:#fdecea;border:1px solid #e6a19b;border-radius:8px;padding:6px 8px;margin-top:8px;font-size:13px;color:#8a1c14}.ok2{background:#e8f5e9;border:1px solid #9ccc9f;border-radius:8px;padding:6px 8px;margin-top:8px;font-size:13px;color:#1b5e20}
+.mod{position:fixed;inset:0;background:rgba(15,35,80,.55);display:flex;align-items:flex-end;justify-content:center;z-index:99}
+.sheet{background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:16px 16px 20px;box-shadow:0 -6px 24px rgba(0,0,0,.25);animation:sb .18s ease-out}
+@keyframes sb{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.mh{font-size:17px;font-weight:800;color:#14532d;margin-bottom:10px}.mh .ok{display:inline-block;background:#2f8a3c;color:#fff;border-radius:50%;width:24px;height:24px;line-height:24px;text-align:center;font-size:15px;margin-right:6px}
+.mt{background:#e7fbe0;border:1px solid #bfe6b3;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.5;max-height:42vh;overflow:auto;color:#111;word-break:break-word}
+.mb{display:grid;gap:8px;margin-top:12px}.mb .btn{display:block;text-align:center;text-decoration:none;box-sizing:border-box}.btn.wa{background:#25a244;color:#fff}.btn.sec{background:#e6e9f1;color:#0f2350}
 </style>
 </head>
 <body>
@@ -214,10 +220,22 @@ async function edPublica(){
   PEND=false;alert('Publicado! Os celulares mostram a nova escala em cerca de 1 minuto.');escala()
  }catch(e){alert('Falha ao publicar: '+e.message+'\n(401 = token errado ou vencido; 404 = token sem acesso ao repositório)')}
 }
+function mostraTexto(tit,t){
+ let m=document.getElementById('modTxt');if(m)m.remove();
+ const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+ const h=esc(t).replace(/\*([^*\n]+)\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
+ m=document.createElement('div');m.id='modTxt';m.className='mod';
+ m.innerHTML='<div class="sheet"><div class="mh"><span class="ok">✓</span> '+tit+'</div><div class="mt">'+h+'</div><div class="mb"><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(t)+'">Abrir no WhatsApp</a><button class="btn sec" id="mCp">Copiar de novo</button><button class="btn sec" id="mFx">Fechar</button></div></div>';
+ document.body.appendChild(m);
+ m.onclick=e=>{if(e.target===m)m.remove()};
+ document.getElementById('mFx').onclick=()=>m.remove();
+ document.getElementById('mCp').onclick=()=>navigator.clipboard.writeText(t).then(()=>{document.getElementById('mCp').textContent='Copiado ✓'});
+}
+function copiaTxt(t,tit){navigator.clipboard.writeText(t).then(()=>mostraTexto(tit,t),()=>mostraTexto('Toque em "Copiar de novo"',t))}
 function copiaEsc(n){
  const ks=Object.keys(ESC);let i=ks.indexOf(ES);if(i<0)return alert('Toque em um dia da escala primeiro');
  let t='';ks.slice(i,i+n).forEach(k=>{const v=ESC[k];t+=`*${DS[dow(k)]} ${br(k).slice(0,5)}${FER[k]?' ('+FER[k]+')':''}*\n`+[0,1,2].map(j=>`${D.nomes[j]}: ${HOR[v[j]]}`).join('\n')+'\n\n'});
- t=t.trim();navigator.clipboard.writeText(t).then(()=>alert('Copiado!\n\n'+t));
+ t=t.trim();copiaTxt(t,n>1?'Escala de '+n+' dias copiada':'Escala do dia copiada');
 }
 function salvar(){
  const r={u:Date.now(),d:false,p:+$('pessoa').value,data:$('data').value,tipo:$('tipo').value,ent:$('ent').value,sai:$('sai').value,int:+$('int').value||0,obs:$('obs').value};
@@ -245,7 +263,7 @@ function resumo(){
 }
 function copiar(){
  const d=dados();const t=`*Ponto ${D.nomes[d.p]} — ${d.m.split('-').reverse().join('/')}*\nDias trabalhados: ${d.dias}\nTotal de horas: ${fmt(d.tw)}\nHoras extras: ${fmt(d.te)}\nFaltas: ${d.fal} | Folgas: ${d.fol}`;
- navigator.clipboard.writeText(t).then(()=>alert('Copiado!\n\n'+t));
+ copiaTxt(t,'Resumo copiado');
 }
 function baixa(nome,txt,tipo){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:tipo}));a.download=nome;a.click()}
 function csv(){
